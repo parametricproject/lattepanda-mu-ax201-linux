@@ -1,0 +1,14 @@
+*.ko
+*.ko.xz
+*.ko.zst
+*.o
+*.mod
+*.mod.c
+*.cmd
+*.rpm
+*.tar.xz
+*.log
+Module.symvers
+modules.order
+.tmp_versions/
+build/

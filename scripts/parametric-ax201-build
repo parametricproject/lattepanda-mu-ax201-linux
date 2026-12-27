@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+KVER="${1:-$(uname -r)}"
+BASE="${KVER%%-*}"
+NVR="${KVER%.x86_64}"
+ROOT="/var/lib/parametric-ax201"
+WORK="$ROOT/$KVER"
+DEST="/lib/modules/$KVER/updates/iwlwifi.ko"
+ALIAS='d0000A840.*sd00000074'
+
+exec 9>/run/parametric-ax201.lock
+flock -x 9
+
+echo "Building AX201 support for $KVER"
+
+if [[ -f "$DEST" ]] &&
+   [[ "$(modinfo -F vermagic "$DEST" | cut -d' ' -f1)" == "$KVER" ]] &&
+   modinfo -F alias "$DEST" | grep -i "$ALIAS" >/dev/null; then
+    echo "Validated patched module already installed."
+    depmod -a "$KVER"
+    exit 0
+fi
+
+test -d "/usr/src/kernels/$KVER" || {
+    echo "Missing matching kernel-devel package."
+    exit 1
+}
+
+mkdir -p "$WORK"
+cd "$WORK"
+
+if [[ ! -f "kernel-$NVR.src.rpm" ]]; then
+    dnf download --source "kernel-$NVR"
+fi
+
+rpm2cpio "kernel-$NVR.src.rpm" | cpio -idmu --quiet
+
+if [[ ! -d "linux-$BASE" ]]; then
+    tar -xf "linux-$BASE.tar.xz"
+fi
+
+cd "linux-$BASE/drivers/net/wireless/intel/iwlwifi"
+
+python3 - <<'PY'
+from pathlib import Path
+
+p = Path("pcie/drv.c")
+s = p.read_text()
+
+anchor = "{IWL_PCI_DEVICE(0xA840, 0x0000, iwl_bz_mac_cfg)},"
+entry = "{IWL_PCI_DEVICE(0xA840, 0x0074, iwl_bz_mac_cfg)},"
+
+if entry in s:
+    print("Patch already present.")
+elif s.count(anchor) == 1:
+    p.write_text(s.replace(anchor, anchor + "\n\t" + entry, 1))
+    print("AX201 patch applied.")
+else:
+    raise SystemExit("Unexpected kernel source layout.")
+PY
+
+make -C "/usr/src/kernels/$KVER" \
+    M="$PWD" -j"$(nproc)" modules
+
+test "$(modinfo -F vermagic ./iwlwifi.ko | cut -d' ' -f1)" = "$KVER"
+
+modinfo -F alias ./iwlwifi.ko |
+    grep -i "$ALIAS" >/dev/null
+
+install -D -m 644 ./iwlwifi.ko "$DEST.new"
+mv -f "$DEST.new" "$DEST"
+
+depmod -a "$KVER"
+dracut --force --kver "$KVER"
+
+echo "AX201 build completed for $KVER"

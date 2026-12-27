@@ -1,0 +1,10 @@
+[Unit]
+Description=Parametric AX201 automatic kernel driver builder
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/parametric-ax201-autobuild
+TimeoutStartSec=1800
+Nice=10

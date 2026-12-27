@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+FAILED=0
+
+for DIR in /usr/lib/modules/*; do
+    KVER="${DIR##*/}"
+
+    [[ -d "/usr/src/kernels/$KVER" ]] || continue
+    [[ -f "$DIR/modules.dep" ]] || continue
+
+    echo "Checking kernel $KVER"
+
+    if ! /usr/local/sbin/parametric-ax201-build "$KVER"; then
+        echo "AX201 build failed for $KVER" >&2
+        FAILED=1
+    fi
+done
+
+exit "$FAILED"

@@ -1,0 +1,10 @@
+--- a/drivers/net/wireless/intel/iwlwifi/pcie/drv.c
++++ b/drivers/net/wireless/intel/iwlwifi/pcie/drv.c
+@@ -505,6 +505,7 @@
+ /* Bz devices */
+ 	{IWL_PCI_DEVICE(0x272b, PCI_ANY_ID, iwl_gl_mac_cfg)},
+ 	{IWL_PCI_DEVICE(0xA840, 0x0000, iwl_bz_mac_cfg)},
++	{IWL_PCI_DEVICE(0xA840, 0x0074, iwl_bz_mac_cfg)},
+ 	{IWL_PCI_DEVICE(0xA840, 0x0090, iwl_bz_mac_cfg)},
+ 	{IWL_PCI_DEVICE(0xA840, 0x0094, iwl_bz_mac_cfg)},
+ 	{IWL_PCI_DEVICE(0xA840, 0x0098, iwl_bz_mac_cfg)},
